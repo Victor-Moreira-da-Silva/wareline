@@ -91,12 +91,35 @@
             margin-bottom: 20px;
         }
 
+        .print-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .print-controls label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .print-controls select {
+            padding: 8px 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            min-width: 220px;
+        }
+
         @media print {
-            .btn, .ver-mais, .evolucao-summary {
+            .btn, .ver-mais, .evolucao-summary, .print-controls {
                 display: none;
             }
             .evolucao-content {
                 display: block !important;
+            }
+            .no-print {
+                display: none !important;
             }
         }
     </style>
@@ -109,12 +132,47 @@
         function imprimirTudo() {
             window.print();
         }
+         function imprimirAtendimentoSelecionado() {
+            const select = document.getElementById('atendimentoSelect');
+            const atendimentoSelecionado = select ? select.value : '';
+            const blocosAtendimento = document.querySelectorAll('.atendimento-section');
+
+            blocosAtendimento.forEach((bloco) => {
+                bloco.classList.remove('no-print');
+            });
+
+            if (atendimentoSelecionado) {
+                blocosAtendimento.forEach((bloco) => {
+                    if (bloco.dataset.atendimento !== atendimentoSelecionado) {
+                        bloco.classList.add('no-print');
+                    }
+                });
+            }
+
+            window.print();
+
+            blocosAtendimento.forEach((bloco) => {
+                bloco.classList.remove('no-print');
+            });
+        }
     </script>
 </head>
 <body>
     <h1>Prontuário Clínico - CPF {{ cpf }}</h1>
 
-    <button class="btn" onclick="imprimirTudo()">🖨️ Imprimir prontuário completo</button>
+    <div class="print-controls">
+        <button class="btn" onclick="imprimirTudo()">🖨️ Imprimir prontuário completo</button>
+        {% if atendimentos %}
+        <label for="atendimentoSelect">Selecionar atendimento:</label>
+        <select id="atendimentoSelect">
+            <option value="">Todos os atendimentos</option>
+            {% for numatend, dados in atendimentos.items() %}
+            <option value="{{ numatend }}">Atendimento {{ numatend }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn" onclick="imprimirAtendimentoSelecionado()">🖨️ Imprimir atendimento selecionado</button>
+        {% endif %}
+    </div>
 
     {% if paciente %}
     <div class="section">
@@ -134,7 +192,7 @@
 
     {% if atendimentos %}
         {% for numatend, dados in atendimentos.items() %}
-        <div class="section">
+        <div class="section atendimento-section" data-atendimento="{{ numatend }}">
             <h2>Atendimento {{ numatend }}</h2>
             <div class="grid">
                 <div><span class="label">Sequência:</span> <span class="value">{{ dados.numseq }}</span></div>

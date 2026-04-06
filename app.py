@@ -35,6 +35,15 @@ def buscar_pacientes(nome, cpf):
     if conn is None:
         return [], {}
 
+    def normalizar_nome(valor):
+        return " ".join((valor or "").strip().lower().split())
+
+    def tokens_nome_relevantes(valor):
+        tokens = re.findall(r"[a-zA-ZÀ-ÿ0-9]+", (valor or "").lower())
+        stopwords = {"da", "de", "do", "das", "dos", "e"}
+        relevantes = [t for t in tokens if t not in stopwords]
+        return relevantes if relevantes else tokens
+
     resultados = []
     atendimentos_por_codpac = {}
     cur = None
@@ -49,7 +58,7 @@ def buscar_pacientes(nome, cpf):
         params = []
 
         if nome:
-            tokens_nome = [token for token in nome.strip().split() if token]
+            tokens_nome = tokens_nome_relevantes(nome)
             for token in tokens_nome:
                 query += " AND nomepac ILIKE %s"
                 params.append(f"%{token}%")
@@ -61,6 +70,51 @@ def buscar_pacientes(nome, cpf):
         query += " ORDER BY nomepac LIMIT 200"
         cur.execute(query, params)
         resultados = [dict(r) for r in cur.fetchall()]
+
+          # Se o nome exato não for encontrado, tenta uma busca por nomes similares.
+        if nome and not cpf:
+            nome_normalizado = normalizar_nome(nome)
+            encontrou_exato = any(
+                normalizar_nome(r.get("nomepac")) == nome_normalizado
+                for r in resultados
+            )
+
+            if not encontrou_exato:
+                tokens_nome = tokens_nome_relevantes(nome)
+                min_tokens_match = 2 if len(tokens_nome) >= 2 else 1
+                tokens_match_expr = " + ".join(
+                    ["CASE WHEN nomepac ILIKE %s THEN 1 ELSE 0 END" for _ in tokens_nome]
+                ) or "0"
+
+                query_similar = f"""
+                    WITH candidatos AS (
+                        SELECT
+                            codpac,
+                            nomepac,
+                            datanasc,
+                            sexo,
+                            cpfpac,
+                            cartaosus,
+                            situacao,
+                            inativo,
+                            ({tokens_match_expr}) AS tokens_match,
+                            CASE WHEN nomepac ILIKE %s THEN 1 ELSE 0 END AS nome_completo_match
+                        FROM "PACIENTE"."cadpac"
+                    )
+                    SELECT codpac, nomepac, datanasc, sexo, cpfpac, cartaosus, situacao, inativo
+                    FROM candidatos
+                    WHERE nome_completo_match = 1 OR tokens_match >= %s
+                    ORDER BY
+                        nome_completo_match DESC,
+                        tokens_match DESC,
+                        ABS(CHAR_LENGTH(nomepac) - %s),
+                        nomepac
+                    LIMIT 200
+                """
+                params_similar = [f"%{token}%" for token in tokens_nome]
+                params_similar.extend([f"%{nome}%", min_tokens_match, len(nome)])
+                cur.execute(query_similar, params_similar)
+                resultados = [dict(r) for r in cur.fetchall()]
 
           # Query complementar de atendimentos recentes para os codpacs retornados.
         lista_codpacs = [r["codpac"] for r in resultados if r.get("codpac") is not None]
