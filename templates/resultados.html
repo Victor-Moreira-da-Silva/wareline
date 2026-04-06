@@ -45,12 +45,16 @@
             border-radius: 8px;
             overflow: hidden;
             margin-top: 15px;
+            table-layout: fixed;
         }
 
         th, td {
             padding: 14px 16px;
             text-align: left;
             border-bottom: 1px solid #e0e0e0;
+            vertical-align: top;
+            word-wrap: break-word;
+            overflow-wrap: anywhere;
         }
 
         th {
@@ -114,6 +118,67 @@
             color: #555;
             font-size: 16px;
         }
+
+        .col-nome { width: 16%; }
+        .col-cpf { width: 10%; }
+        .col-nascimento { width: 10%; }
+        .col-cartao { width: 10%; }
+        .col-situacao { width: 9%; }
+        .col-atendimentos { width: 29%; }
+        .col-acoes { width: 16%; }
+
+        .nome-paciente {
+            font-weight: 600;
+            line-height: 1.35;
+        }
+
+        .cpf-text {
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 13px;
+        }
+
+        .atendimento-lista {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .atendimento-item {
+            background: #f4f9ff;
+            border: 1px solid #d6e9ff;
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-size: 13px;
+            line-height: 1.35;
+        }
+
+        .atendimento-item strong {
+            color: #005a9c;
+        }
+
+        .acoes-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .acoes-wrapper .btn {
+            width: 100%;
+            text-align: center;
+            margin-right: 0;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 1024px) {
+            body { padding: 16px; }
+            .container { max-width: 100%; }
+            table { table-layout: auto; }
+            th, td { font-size: 13px; padding: 10px; }
+        }
+
     </style>
 </head>
 <body>
@@ -126,35 +191,58 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Nome</th>
-                        <th>CPF</th>
-                        <th>Data de Nascimento</th>
-                        <th>Cartão SUS</th>
-                        <th>Ações</th>
+                        <th class="col-nome">Nome</th>
+                        <th class="col-cpf">CPF</th>
+                        <th class="col-nascimento">Data de Nascimento</th>
+                        <th class="col-cartao">Cartão SUS</th>
+                        <th class="col-situacao">Situação</th>
+                        <th class="col-atendimentos">Atendimentos recentes</th>
+                        <th class="col-acoes">Ações</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for p in pacientes %}
                     <tr>
-                        <td>{{ p['nomepac'] }}</td>
-                        <td>{{ p['cpfpac'] }}</td>
+                        <td class="nome-paciente">{{ p['nomepac'] }}</td>
+                        <td class="cpf-text">{{ p['cpfpac'] | default('N/A', true) }}</td>
                         <td>{{ p['datanasc'] | default('N/A', true) }}</td>
                         <td>{{ p['cartaosus'] | default('N/A', true) }}</td>
+                        <td>{{ p['situacao'] | default('N/A', true) }}</td>
                         <td>
-                            <a class="btn btn-clinico" 
-                               href="{{ url_for('prontuario_completo', cpf_original=p['cpfpac']) }}">
-                                ⚕️ Clínico
-                            </a>
-                            <a class="btn btn-financeiro" 
-                               href="{{ url_for('prontuario_financeiro', cpf_original=p['cpfpac']) }}">
-                                💰 Financeiro
-                            </a>
-                            <a class="btn btn-prescricao" 
-                               href="{{ url_for('prescricoes', cpf=p['cpfpac']) }}">
-                                💊 Prescrição
-                            </a>
-
-
+                            {% set atendimentos = atendimentos_por_codpac.get(p['codpac'], []) %}
+                            {% if atendimentos %}
+                                <ul class="atendimento-lista">
+                                    {% for a in atendimentos[:3] %}
+                                        <li class="atendimento-item">
+                                            <strong>#{{ a['numatend'] }}</strong> · {{ a['data'] }} {{ a['hora'] }} ·
+                                            Tipo {{ a['tipoatend'] | default('N/A', true) }} ·
+                                            {{ a['situacao'] | default('N/A', true) }}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                Sem registros
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if p['cpfpac'] %}
+                                <div class="acoes-wrapper">
+                                    <a class="btn btn-clinico" 
+                                       href="{{ url_for('prontuario_completo', cpf_original=p['cpfpac']) }}">
+                                        ⚕️ Clínico
+                                    </a>
+                                    <a class="btn btn-financeiro" 
+                                       href="{{ url_for('prontuario_financeiro', cpf_original=p['cpfpac']) }}">
+                                        💰 Financeiro
+                                    </a>
+                                    <a class="btn btn-prescricao" 
+                                       href="{{ url_for('prescricoes', cpf=p['cpfpac']) }}">
+                                        💊 Prescrição
+                                    </a>
+                                </div>
+                            {% else %}
+                                CPF não informado
+                            {% endif %}
                         </td>
                     </tr>
                     {% endfor %}

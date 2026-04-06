@@ -33,38 +33,73 @@ def conectar():
 def buscar_pacientes(nome, cpf):
     conn = conectar()
     if conn is None:
-        return []
+        return [], {}
 
     resultados = []
+    atendimentos_por_codpac = {}
+    cur = None
     try:
         cur = conn.cursor(cursor_factory=extras.DictCursor)
 
         query = """
-            SELECT codpac, nomepac, cpfpac, datanasc, rgpac, nomemae, nomepai, cartaosus, planopac
+            SELECT codpac, nomepac, datanasc, sexo, cpfpac, cartaosus, situacao, inativo
             FROM "PACIENTE"."cadpac"
             WHERE 1=1
         """
         params = []
 
         if nome:
-            query += " AND nomepac ILIKE %s"
-            params.append(f"%{nome}%")
+            tokens_nome = [token for token in nome.strip().split() if token]
+            for token in tokens_nome:
+                query += " AND nomepac ILIKE %s"
+                params.append(f"%{token}%")
 
         if cpf:
             query += " AND REPLACE(REPLACE(REPLACE(cpfpac, '.', ''), '-', ''), '/', '') = %s"
             params.append(cpf)
 
+        query += " ORDER BY nomepac LIMIT 200"
         cur.execute(query, params)
         resultados = [dict(r) for r in cur.fetchall()]
+
+          # Query complementar de atendimentos recentes para os codpacs retornados.
+        lista_codpacs = [r["codpac"] for r in resultados if r.get("codpac") is not None]
+        if lista_codpacs:
+            query_atendimentos = """
+                SELECT a.numatend,
+                       p.nomepac,
+                       a.tipoatend,
+                       a.datatend::date AS data,
+                       a.datatend::time AS hora,
+                       a.situacao,
+                       a.codserv,
+                       a.codpac
+                FROM "PACIENTE"."arqatend" a
+                JOIN "PACIENTE"."cadpac" p
+                     ON p.codpac = a.codpac
+                WHERE a.codpac = ANY(%s)
+                   OR a.codpacres = ANY(%s)
+                ORDER BY a.datatend DESC
+                LIMIT 300
+            """
+            cur.execute(query_atendimentos, (lista_codpacs, lista_codpacs))
+            atendimentos_raw = [dict(r) for r in cur.fetchall()]
+
+            for atendimento in atendimentos_raw:
+                codpac_atendimento = atendimento.get("codpac")
+                if codpac_atendimento is None:
+                    continue
+                atendimentos_por_codpac.setdefault(codpac_atendimento, []).append(atendimento)
 
     except psycopg2.Error as e:
         print(f"Erro SQL ao buscar pacientes: {e}")
 
     finally:
-        cur.close()
+        if cur is not None:
+            cur.close()
         conn.close()
 
-    return resultados
+    return resultados, atendimentos_por_codpac
 
 
 # ============================================================
@@ -440,12 +475,23 @@ def index():
 
 @app.route("/buscar", methods=["POST"])
 def buscar():
-    nome = request.form.get("nome")
+    nome = (request.form.get("nome") or "").strip()
     cpf_input = request.form.get("cpf")
     cpf_limpo = ''.join(filter(str.isdigit, cpf_input)) if cpf_input else ''
 
-    pacientes = buscar_pacientes(nome, cpf_limpo)
-    return render_template("resultados.html", pacientes=pacientes)
+    # Evita pesquisa vazia que pode causar varredura completa desnecessária.
+    if not nome and not cpf_limpo:
+        return render_template(
+            "erro.html",
+            mensagem="Informe ao menos o nome ou CPF para realizar a pesquisa."
+        ), 400
+
+    pacientes, atendimentos_por_codpac = buscar_pacientes(nome, cpf_limpo)
+    return render_template(
+        "resultados.html",
+        pacientes=pacientes,
+        atendimentos_por_codpac=atendimentos_por_codpac
+    )
 
 
 @app.route("/prescricoes", methods=["GET"])
