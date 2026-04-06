@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Internações do Paciente</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f4f6f8;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #005a9c;
+            margin-bottom: 10px;
+        }
+
+        h2 {
+            color: #0078d4;
+            margin-top: 30px;
+            margin-bottom: 20px;
+        }
+
+        .section {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .label {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .value {
+            color: #444;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 30px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Internações do Paciente</h1>
+    <h2>CPF: {{ cpf }}</h2>
+
+    {% if internacoes %}
+        {% for i in internacoes %}
+        <div class="section">
+            <div class="grid">
+                <div><span class="label">Atendimento:</span> <span class="value">{{ i.atendimento }}</span></div>
+                <div><span class="label">Leito:</span> <span class="value">{{ i.leito }}</span></div>
+                <div><span class="label">Data de Entrada:</span> <span class="value">{{ i.entrada.strftime('%d/%m/%Y') if i.entrada }}</span></div>
+                <div><span class="label">Data de Alta:</span> 
+                    <span class="value">
+                        {{ i.saida.strftime('%d/%m/%Y') if i.saida else 'Ainda internado' }}
+                    </span>
+                </div>
+                <div><span class="label">Dias Internado:</span> <span class="value">{{ i.dias }} dias</span></div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p>Nenhuma internação registrada para este paciente.</p>
+    {% endif %}
+</body>
+</html>

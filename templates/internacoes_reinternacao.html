@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Internações do Paciente</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f4f6f8;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #005a9c;
+            margin-bottom: 20px;
+        }
+
+        .section {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .label {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .value {
+            color: #444;
+        }
+    </style>
+</head>
+<body>
+    <h1>Internações - CPF {{ cpf }}</h1>
+
+    {% if internacoes %}
+        {% for i in internacoes %}
+        <div class="section">
+            <div><span class="label">Atendimento:</span> <span class="value">{{ i.numatend }}</span></div>
+            <div><span class="label">Nome:</span> <span class="value">{{ i.nome }}</span></div>
+            <div><span class="label">Data de Nascimento:</span> <span class="value">{{ i.nascimento.strftime('%d/%m/%Y') }}</span></div>
+            <div><span class="label">Data de Entrada:</span> <span class="value">{{ i.entrada.strftime('%d/%m/%Y') }}</span></div>
+            <div><span class="label">Data de Saída:</span> 
+                <span class="value">
+                    {{ i.saida.strftime('%d/%m/%Y') if i.saida else 'Ainda internado' }}
+                </span>
+            </div>
+            <div><span class="label">CID Principal:</span> <span class="value">{{ i.cid }}</span></div>
+            <div><span class="label">Categoria:</span> <span class="value">{{ i.categoria }}</span></div>
+            <div><span class="label">Centro de Custo:</span> <span class="value">{{ i.centro_custo }}</span></div>
+            <div><span class="label">Unidade:</span> <span class="value">{{ i.unidade }}</span></div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p>Nenhuma internação registrada para este paciente.</p>
+    {% endif %}
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Prescrições do Paciente</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f6fa;
+            margin: 0;
+            padding: 20px;
+            color: #2c3e50;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+
+        .filter-tag {
+            text-align: center;
+            background-color: #e1f5fe;
+            color: #0277bd;
+            padding: 8px 15px;
+            border-radius: 20px;
+            display: block;
+            margin: 0 auto 25px auto;
+            font-size: 14px;
+            border: 1px solid #b3e5fc;
+            width: fit-content;
+        }
+
+        h3 {
+            margin-top: 30px;
+            font-size: 18px;
+            color: #34495e;
+            border-bottom: 2px solid #dfe6e9;
+            padding-bottom: 5px;
+        }
+
+        table {
+            border-collapse: separate;
+            width: 100%;
+            background-color: #fff;
+            border-spacing: 0;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+            margin-bottom: 25px;
+            table-layout: auto; 
+        }
+
+        thead {
+            background: linear-gradient(135deg, #2980b9, #3498db);
+            color: #fff;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            font-size: 14px;
+            word-break: break-word;
+            vertical-align: top;
+        }
+
+        th {
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        th:nth-child(1) { width: 12%; } /* Data */
+        th:nth-child(2) { width: 18%; } /* Paciente */
+        th:nth-child(3) { width: 25%; } /* Nome Medicamento/Item */
+        th:nth-child(4) { width: 25%; } /* Instrução/Obs. */
+        th:nth-child(5) { width: 8%; }  /* Qtd */
+        th:nth-child(6) { width: 6%; }  /* Freq. */
+        th:nth-child(7) { width: 6%; }  /* Via */
+
+        tbody tr:nth-child(even) { background-color: #f8f9fa; }
+        tbody tr:hover { background-color: #e8f3ff; transition: 0.2s; }
+
+        p.no-data {
+            text-align: center;
+            font-size: 18px;
+            color: #7f8c8d;
+            margin-top: 40px;
+            padding: 20px;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <h2>📋 Prescrições do Paciente</h2>
+        
+        <div style="text-align: center; margin-bottom: 10px; font-weight: bold;">
+            CPF: {{ cpf }}
+        </div>
+
+        {% if termo_busca %}
+        <div class="filter-tag">
+            🔍 Filtrando por: <strong>{{ termo_busca }}</strong>
+        </div>
+        {% endif %}
+
+        {% if prescricoes %}
+
+            {% for numprescr, itens in prescricoes | groupby("numprescr") %}
+
+                <h3>📄 Prescrição nº {{ numprescr }}</h3>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data/Hora</th>
+                            <th>Paciente</th>
+                            <th>Medicamento/Item</th> 
+                            <th>Instrução/Obs.</th> 
+                            <th>Qtd</th>
+                            <th>Freq. (h)</th>
+                            <th>Via</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in itens %}
+                        <tr>
+                            <td>{{ p.datasol | datetimeformat("%d/%m/%Y %H:%M") }}</td>
+                            <td>{{ p.nomepac }}</td>
+                            <td style="font-weight: 500; color: #2c3e50;">
+                                {{ p.medicamento_nome or '-' }}
+                            </td>
+                            <td>{{ p.instrucoes or '-' }}</td>
+                            <td>{{ p.qtdtotal }}</td>
+                            <td>{{ p.periodo }}</td>
+                            <td>{{ p.via }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+            {% endfor %}
+
+        {% else %}
+            <p class="no-data">
+                {% if termo_busca %}
+                    Nenhuma prescrição encontrada contendo "<strong>{{ termo_busca }}</strong>".
+                {% else %}
+                    Nenhuma prescrição encontrada.
+                {% endif %}
+            </p>
+        {% endif %}
+
+    </div>
+</body>
+</html>

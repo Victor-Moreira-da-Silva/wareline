@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Prontuário Clínico Completo</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f6f8;
+            margin: 0;
+            padding: 40px;
+        }
+
+        h1, h2, h3 {
+            color: #005a9c;
+            margin-bottom: 10px;
+        }
+
+        .section {
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 30px;
+        }
+
+        .label {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .value {
+            color: #444;
+        }
+
+        .evolucao-card {
+            background-color: #f9f9f9;
+            border-left: 4px solid #005a9c;
+            padding: 15px;
+            margin-top: 10px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .evolucao-summary {
+            font-size: 15px;
+            color: #444;
+        }
+
+        .ver-mais {
+            display: inline-block;
+            margin-left: 10px;
+            padding: 4px 8px;
+            background-color: #005a9c;
+            color: #fff;
+            font-weight: bold;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .ver-mais:hover {
+            background-color: #003f73;
+        }
+
+        .evolucao-content {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 15px;
+            line-height: 1.5;
+            color: #333;
+            display: none;
+            margin-top: 10px;
+        }
+
+        .btn {
+            background-color: #005a9c;
+            color: white;
+            padding: 10px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+        @media print {
+            .btn, .ver-mais, .evolucao-summary {
+                display: none;
+            }
+            .evolucao-content {
+                display: block !important;
+            }
+        }
+    </style>
+    <script>
+        function toggleContent(id) {
+            const content = document.getElementById(id);
+            content.style.display = content.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function imprimirTudo() {
+            window.print();
+        }
+    </script>
+</head>
+<body>
+    <h1>Prontuário Clínico - CPF {{ cpf }}</h1>
+
+    <button class="btn" onclick="imprimirTudo()">🖨️ Imprimir prontuário completo</button>
+
+    {% if paciente %}
+    <div class="section">
+        <h2>Dados do Paciente</h2>
+        <div class="grid">
+            <div><span class="label">Nome:</span> <span class="value">{{ paciente.nomepac }}</span></div>
+            <div><span class="label">Nascimento:</span> <span class="value">{{ paciente.datanasc | datetimeformat }}</span></div>
+            <div><span class="label">Nome da Mãe:</span> <span class="value">{{ paciente.nomemae }}</span></div>
+            <div><span class="label">Nome do Pai:</span> <span class="value">{{ paciente.nomepai }}</span></div>
+            <div><span class="label">CPF:</span> <span class="value">{{ paciente.cpfpac }}</span></div>
+            <div><span class="label">RG:</span> <span class="value">{{ paciente.rgpac }}</span></div>
+            <div><span class="label">Cartão SUS:</span> <span class="value">{{ paciente.cartaosus }}</span></div>
+            <div><span class="label">Plano de Saúde:</span> <span class="value">{{ paciente.planopac }}</span></div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if atendimentos %}
+        {% for numatend, dados in atendimentos.items() %}
+        <div class="section">
+            <h2>Atendimento {{ numatend }}</h2>
+            <div class="grid">
+                <div><span class="label">Sequência:</span> <span class="value">{{ dados.numseq }}</span></div>
+                <div><span class="label">Data:</span> <span class="value">{{ dados.datagrav | datetimeformat }}</span></div>
+                <div><span class="label">Prestador:</span> <span class="value">{{ dados.codprest }}</span></div>
+            </div>
+
+            {% if dados.triagem %}
+            <div class="section">
+                <h3>Triagem</h3>
+                <div class="grid">
+                    <div><span class="label">Queixa:</span> <span class="value">{{ dados.triagem.queixa }}</span></div>
+                    <div><span class="label">Alergias:</span> <span class="value">{{ dados.triagem.alergias }}</span></div>
+                    <div><span class="label">Medicamentos:</span> <span class="value">{{ dados.triagem.usamedic }}</span></div>
+                    <div><span class="label">PA Sistólica:</span> <span class="value">{{ dados.triagem.pas }}</span></div>
+                    <div><span class="label">Data da Triagem:</span> <span class="value">{{ dados.triagem.datatri | datetimeformat }}</span></div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% for evolucao in dados.evolucoes %}
+            <div class="evolucao-card" onclick="toggleContent('evo{{ loop.index }}_{{ numatend }}')">
+                <div class="evolucao-summary">
+                    {{ evolucao[:200] }}
+                    {% if evolucao|length > 200 %}
+                    <span class="ver-mais">[...] Ver mais</span>
+                    {% endif %}
+                </div>
+                <div class="evolucao-content" id="evo{{ loop.index }}_{{ numatend }}">
+                    {{ evolucao }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    {% endif %}
+</body>
+</html>

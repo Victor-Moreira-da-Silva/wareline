@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Consulta de Pacientes</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.mask/1.14.16/jquery.mask.min.js"></script>
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .container {
+            max-width: 500px;
+            margin-top: 80px;
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 0 12px rgba(0,0,0,0.1);
+        }
+        h2 {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .logo {
+            display: block;
+            margin: 0 auto 20px auto;
+            width: 100px;
+        }
+        .btn-primary {
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <img src="{{ url_for('static', filename='img/LOGO_SANTACASA.png') }}" alt="Logo da Santa Casa" class="logo">
+        <h2>Consulta de Pacientes</h2>
+        <form action="/buscar" method="post" onsubmit="return validarCampos()">
+            <label for="nome" class="form-label">Nome do paciente</label>
+            <input type="text" name="nome" id="nome" class="form-control" placeholder="Digite o nome" value="{{ nome }}">
+
+            <label for="cpf" class="form-label mt-3">CPF do paciente</label>
+            <input type="text" name="cpf" id="cpf" class="form-control" placeholder="000.000.000-00" value="{{ cpf }}">
+
+            <button type="submit" class="btn btn-primary mt-4 w-100">Buscar</button>
+        </form>
+    </div>
+
+    <script>
+        $(document).ready(function(){
+            $('#cpf').mask('000.000.000-00');
+        });
+
+        function validarCampos() {
+            const nome = document.getElementById("nome").value;
+            const regex = /^[A-Za-zÀ-ÿ\s]+$/;
+
+            if (nome && !regex.test(nome)) {
+                alert("O campo nome deve conter apenas letras.");
+                return false;
+            }
+            return true;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resultados da Busca</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f4f6f8;
+            padding: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        h1 {
+            color: #005a9c;
+            margin-bottom: 20px;
+            font-size: 28px;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 10px;
+        }
+        
+        .new-search-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #0078d4;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: #fff;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        th {
+            background-color: #0078d4;
+            color: white;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 13px;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f7f7f7;
+        }
+        
+        tr:hover {
+            background-color: #e6f7ff;
+        }
+
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 4px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            margin-right: 5px;
+            transition: background-color 0.2s;
+            display: inline-block;
+        }
+
+        .btn-clinico {
+            background-color: #00a18f;
+            color: white;
+        }
+        .btn-clinico:hover {
+            background-color: #007f72;
+        }
+
+        .btn-financeiro {
+            background-color: #f39c12;
+            color: white;
+        }
+        .btn-financeiro:hover {
+            background-color: #e67e22;
+        }
+
+        .btn-prescricao {
+              background-color: #6c5ce7; /* Roxo para prescrição */
+              color: white;
+        }
+.btn-prescricao:hover {
+    background-color: #4834d4;
+}
+
+        .no-results {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            text-align: center;
+            color: #555;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Resultados da Busca</h1>
+
+        <a href="{{ url_for('index') }}" class="new-search-link">&larr; Nova Busca</a>
+
+        {% if pacientes %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>CPF</th>
+                        <th>Data de Nascimento</th>
+                        <th>Cartão SUS</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in pacientes %}
+                    <tr>
+                        <td>{{ p['nomepac'] }}</td>
+                        <td>{{ p['cpfpac'] }}</td>
+                        <td>{{ p['datanasc'] | default('N/A', true) }}</td>
+                        <td>{{ p['cartaosus'] | default('N/A', true) }}</td>
+                        <td>
+                            <a class="btn btn-clinico" 
+                               href="{{ url_for('prontuario_completo', cpf_original=p['cpfpac']) }}">
+                                ⚕️ Clínico
+                            </a>
+                            <a class="btn btn-financeiro" 
+                               href="{{ url_for('prontuario_financeiro', cpf_original=p['cpfpac']) }}">
+                                💰 Financeiro
+                            </a>
+                            <a class="btn btn-prescricao" 
+                               href="{{ url_for('prescricoes', cpf=p['cpfpac']) }}">
+                                💊 Prescrição
+                            </a>
+
+
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="no-results">
+                <p>Nenhum paciente encontrado com os critérios informados.</p>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>
